@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DOM Traversal Activity</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+      }
+
+      .header {
+        border: 2px solid black;
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+
+      .node {
+        padding: 15px;
+        margin: 10px;
+        border: 2px solid black;
+        cursor: pointer;
+      }
+
+      .grandparent {
+        background-color: lightblue;
+      }
+      .parent {
+        background-color: lightgreen;
+      }
+      .child {
+        background-color: lightcoral;
+      }
+
+      .highlight {
+        background-color: yellow !important;
+      }
+
+      button {
+        margin: 5px;
+        padding: 10px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ===== HEADER SECTION ===== -->
+    <div class="header">
+      <h3>Profile Information</h3>
+      <p><b>Name:</b> Marvin Partos</p>
+      <p><b>Sex:</b> Male</p>
+      <p><b>Address:</b> Zone 3, Binanuahan, Lagonoy, Camarines Sur</p>
+      <p><b>Course/Year/Section:</b> BSIT 2D</p>
+      <p><b>School:</b> Partido State University</p>
+      <p><b>Semester/AY:</b> 2nd Sem AY 2025-2026</p>
+      <p><b>Subject:</b> Event Driven Programming</p>
+      <p><b>Instructor:</b> Arjay F. Abio</p>
+    </div>
+
+    <!-- ===== BUTTON CONTROLS ===== -->
+    <div>
+      <button onclick="traverseUp()">Traverse Up</button>
+      <button onclick="traverseDown()">Traverse Down</button>
+      <button onclick="nextSibling()">Next Sibling</button>
+      <button onclick="prevSibling()">Previous Sibling</button>
+      <button onclick="addChild()">Add Child</button>
+      <button onclick="deleteNode()">Delete Current</button>
+    </div>
+
+    <!-- ===== DOM TREE ===== -->
+    <div id="grandparent" class="node grandparent">
+      <span>Grandparent</span>
+
+      <div class="node parent">
+        <span>Parent 1</span>
+        <div class="node child"><span>Child 1</span></div>
+        <div class="node child"><span>Child 2</span></div>
+      </div>
+
+      <div class="node parent">
+        <span>Parent 2</span>
+        <div class="node child"><span>Child 3</span></div>
+        <div class="node child"><span>Child 4</span></div>
+      </div>
+    </div>
+
+    <script>
+      let selectedNode = null;
+
+      // ===== SELECT NODE =====
+      document.querySelectorAll(".node").forEach((node) => {
+        node.addEventListener("click", function (e) {
+          e.stopPropagation();
+          selectNode(this);
+        });
+      });
+
+      // ===== TRAVERSE UP =====
+      function traverseUp() {
+        if (!selectedNode) return;
+        let parent = selectedNode.parentElement;
+        if (parent && parent.classList.contains("node")) selectNode(parent);
+      }
+
+      // ===== TRAVERSE DOWN =====
+      function traverseDown() {
+        if (!selectedNode) return;
+        let child = Array.from(selectedNode.children).find((el) =>
+          el.classList.contains("node"),
+        );
+        if (child) selectNode(child);
+        else alert("No child node found!");
+      }
+
+      // ===== NEXT SIBLING (FILTERED BY TYPE) =====
+      function nextSibling() {
+        if (!selectedNode) return;
+        let type = getNodeType(selectedNode);
+        let next = selectedNode.nextElementSibling;
+        while (next && !next.classList.contains(type)) {
+          next = next.nextElementSibling;
+        }
+        if (next) selectNode(next);
+        else alert("No next sibling of the same type!");
+      }
+
+      // ===== PREVIOUS SIBLING (FILTERED BY TYPE) =====
+      function prevSibling() {
+        if (!selectedNode) return;
+        let type = getNodeType(selectedNode);
+        let prev = selectedNode.previousElementSibling;
+        while (prev && !prev.classList.contains(type)) {
+          prev = prev.previousElementSibling;
+        }
+        if (prev) selectNode(prev);
+        else alert("No previous sibling of the same type!");
+      }
+
+      // ===== ADD CHILD =====
+      function addChild() {
+        if (!selectedNode) return;
+
+        if (selectedNode.classList.contains("grandparent")) {
+          let parent = createNode("parent", "New Parent");
+          for (let i = 0; i < 2; i++) {
+            let child = createNode("child", "New Child");
+            parent.appendChild(child);
+          }
+          selectedNode.appendChild(parent);
+        } else if (selectedNode.classList.contains("parent")) {
+          let child = createNode("child", "New Child");
+          selectedNode.appendChild(child);
+        } else {
+          alert("Cannot add child to a child node!");
+        }
+      }
+
+      // ===== DELETE NODE =====
+      function deleteNode() {
+        if (!selectedNode) return;
+        if (selectedNode.classList.contains("grandparent")) {
+          alert("Cannot delete the grandparent node!");
+          return;
+        }
+        selectedNode.remove();
+        selectedNode = null;
+      }
+
+      // ===== HELPER: CREATE NODE =====
+      function createNode(type, label) {
+        let node = document.createElement("div");
+        node.className = `node ${type}`;
+        let text = document.createElement("span");
+        text.textContent = label;
+        node.appendChild(text);
+        addClickEvent(node);
+        return node;
+      }
+
+      // ===== HELPER: GET NODE TYPE =====
+      function getNodeType(node) {
+        if (node.classList.contains("grandparent")) return "grandparent";
+        if (node.classList.contains("parent")) return "parent";
+        return "child";
+      }
+
+      // ===== HELPER: SELECT NODE =====
+      function selectNode(node) {
+        document
+          .querySelectorAll(".node")
+          .forEach((n) => n.classList.remove("highlight"));
+        selectedNode = node;
+        selectedNode.classList.add("highlight");
+      }
+
+      // ===== HELPER: ADD CLICK EVENT TO NEW NODES =====
+      function addClickEvent(node) {
+        node.addEventListener("click", function (e) {
+          e.stopPropagation();
+          selectNode(this);
+        });
+        node.querySelectorAll(".node").forEach((child) => {
+          child.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectNode(this);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
